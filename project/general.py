@@ -6,19 +6,19 @@ from matplotlib.animation import PillowWriter
 import scipy.constants
 
 class object:
-
+    # __init__ function to give particles their initial positions, velocities, radius and mass that can be called upon in later functions
     def __init__(
     self,
-    position = np.array([-1000, -1000, -1000], dtype = float),
+    position = np.array([-1000, -1000, -1000], dtype = float), #Chosen to be outside of the container so can be easily spotted if errors occur
     position_temp = np.array([-1000, -1000, -1000], dtype = float),
     velocity = np.array([0, 0, 0], dtype = float),
     deep_x_pos = np.array([], dtype = float),
     deep_y_pos = np.array([], dtype = float),
     deep_z_pos = np.array([], dtype = float),
-    radius = 0.05,
-    mass = scipy.constants.m_u,
-    DoF = 0,
-    rot_energy = 0
+    radius = 0.05, # Radius set for a rough size of a macro particle
+    mass = scipy.constants.m_u, #Set to mass of Hydrogen nucleus as default
+    DoF = 0, #Set to have no internal degrees of freedom other than translational
+    rot_energy = 0 #Set to have no rotational energy at start
     ):
         self.position = np.array(position, dtype = float)
         self.position_temp = np.array(position_temp, dtype = float)
@@ -31,14 +31,17 @@ class object:
         self.DoF = DoF
         self.rot_energy = rot_energy
 
+    #Function for moving the particle in a temporary position store
     def euler_cromer_temp(self, deltaT):
         for i in range(0,3):
             self.position[i] += self.velocity[i]*deltaT
 
+    #Function for moving the particle
     def euler_cromer(self, deltaT):
         for i in range(0,3):
             self.position[i] += self.velocity[i]*deltaT
 
+    #Function for saving positions of particle over time so the particle can be tracked 
     def save_data(self):
         self.deep_x_pos = np.append(self.deep_x_pos, self.position[0])
         self.deep_y_pos = np.append(self.deep_y_pos, self.position[1])
