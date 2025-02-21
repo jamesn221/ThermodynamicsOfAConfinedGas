@@ -75,3 +75,47 @@ def wall_resolution(self, axis): #Takes in the particle and the axis the particl
         self.velocity[0] = -1 * self.velocity[0]
         self.velocity[1] = -1 * self.velocity[1]
         self.velocity[2] = -1 * self.velocity[2]
+
+#Function for moving particle in the temporary position store
+def euler_cromer_temp(self, deltaT):
+    for i in range(0,3): #Through each axis of translation
+        self.position_temp[i] = self.position[i] + self.velocity[i]*deltaT
+
+#Function for moving particle in the permenant position store
+def euler_cromer(self, deltaT):
+    for i in range(0,3): #Through each axis of translation
+        self.position[i] += self.velocity[i]*deltaT
+
+#Function for detecting particle collisions
+def particle_collision_detection(self, body): #Takes in information of both particles
+    delta_V = [0, 0, 0] #Array for storing velocity difference in each axis
+    delta_coord = [0, 0, 0] #Array for storing position difference in each axis
+    a = 0 #Resets values used in quadratic equation to 0 each time function is called
+    b = 0
+    c = 0
+    time_step = 0.01
+    for x in range(0, 3): #Finds delta_V, delta_coord
+        delta_V[x] = self.velocity[x] - body.velocity[x]
+        delta_coord[x] = self.position[x] - body.position[x]
+    for y in range(0, 3): #Sets values to be used in quadratic equation
+        a += (delta_V[y])**2
+        b += 2 * (delta_V[y] * delta_coord[y])
+        c += (delta_coord[y])**2  
+    c += -1 * ((self.radius + body.radius)**2)
+    determinant = (b**2) + (-4*a*c) #Finds the determinant in the quadratic equation
+    if determinant >= 0 and a != 0: #Only checks for real solutions to quadratic
+        time_temp_1 = ((-1 * b) + np.sqrt(determinant)) / (2*a) #Finds first real solution
+        time_temp_2 = ((-1 * b) - np.sqrt(determinant)) / (2*a) #Finds second real solution
+        if time_temp_1 < time_step and time_temp_1 > 0 and time_temp_1 > 5e-17: #Line to negate problems with machine accuracy and store shortest time step
+            time_step = time_temp_1
+        if time_temp_2 < time_step and time_temp_2 > 0 and time_temp_2 > 5e-17: #Line to negate problems with machine accuracy and store shortest time step
+            time_step = time_temp_2
+    return time_step #Returns the shortest time step between collisions for the pair of particles inputted
+
+#Function for determining new velocity of particles after collision
+def particle_resolution(self, body):
+    for a in range(0, 3):
+        vel_temp_2 = (((2*self.mass)/(self.mass + body.mass)) * self.velocity[a]) - (((self.mass - body.mass)/(self.mass + body.mass)) * body.velocity[a]) #Uses conservation of momentum and kinetic energy to find new velocity
+        vel_temp_1 = (((self.mass - body.mass)/(self.mass + body.mass)) * self.velocity[a]) + (((2*body.mass)/(self.mass + body.mass)) * body.velocity[a]) #Uses conservation of momentum and kinetic energy to find new velocity
+        self.velocity[a] = vel_temp_1 #Gives the particles their new velocities
+        body.velocity[a] = vel_temp_2
