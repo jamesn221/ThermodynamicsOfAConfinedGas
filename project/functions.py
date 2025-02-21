@@ -119,3 +119,75 @@ def particle_resolution(self, body):
         vel_temp_1 = (((self.mass - body.mass)/(self.mass + body.mass)) * self.velocity[a]) + (((2*body.mass)/(self.mass + body.mass)) * body.velocity[a]) #Uses conservation of momentum and kinetic energy to find new velocity
         self.velocity[a] = vel_temp_1 #Gives the particles their new velocities
         body.velocity[a] = vel_temp_2
+
+#Function for randomising velocity of particles based on temperature
+def particle_velocity_initialise(self, temp):
+    np.random.seed()
+    velocity_tot = abs(np.random.randn() * np.sqrt((scipy.constants.Boltzmann * temp) / self.mass)) #Finds the velocity
+    phi = np.random.uniform((-1 * np.pi) / 2, (np.pi) / 2) #Randomises the direction of the particle
+    theta = np.random.uniform(0, 2*np.pi) #Randomises teh direction of the particle
+    self.velocity[2] = np.sin(phi) * velocity_tot #Assigns velocity in the z-axis
+    velocity_axis = np.sqrt((velocity_tot ** 2) - (self.velocity[2] ** 2))
+    self.velocity[0] = velocity_axis * np.cos(theta) #Assigns the veloity in the x-axis
+    self.velocity[1] = velocity_axis * np.sin(theta) #Assigns the velocity in the y-axis
+
+#Randomises the x co-ordinates of the particle in the container
+def random_x_coordinate(self, wall_1, wall_2):
+    self.position[0] = np.random.uniform(wall_1[0] + self.radius, wall_2[0] - self.radius)
+    self.position_temp[0] = self.position[0]
+
+#Randomises the y co-ordinates of the particle in the container
+def random_y_coordinate(self, wall_1, wall_2):
+    self.position[1] = np.random.uniform(wall_1[1] + self.radius, wall_2[1] - self.radius)
+    self.position_temp[1] = self.position[1]
+
+#Randomises the z co-ordinates of the particle in the container
+def random_z_coordinate(self, wall_1, wall_2):
+    self.position[2] = np.random.uniform(wall_1[2] + self.radius, wall_2[2] - self.radius)
+    self.position_temp[2] = self.position[2]
+
+#Function for checking the start position of the particle isn't within the radii of another particle
+def particle_position_initialise(self, body, wall_1, wall_2):
+    distance = 0
+    checker = True
+    for i in range(0, 2):
+        distance += ((self.position[i] - body.position[i])**2) #Sums for the distance between the particles
+    distance = np.sqrt(distance) #Square root to find the actual distance
+    if distance <= self.radius + body.radius: #Checks if distance between the particles is too small
+        number = np.random.randint(0, 2) #Set to randomise one co-ordinate if the particles are too close
+        if number == 0:
+            random_x_coordinate(self, wall_1, wall_2) 
+        if number == 1:
+            random_y_coordinate(self, wall_1, wall_2)
+        if number == 2:
+            random_z_coordinate(self, wall_1, wall_2)
+        checker = False
+    return checker #Returns a result to restart the loop of checking if a particle was too close to another
+
+#Function for doing all of the particle set up
+def particle_setup(num_particles, wall_1, wall_2, temp, macroparticle_mass, real_list, macro_radius, DoF):
+
+    list = [] #Creates a list to store all of the particles
+
+    for a in range(0, num_particles): #Runs through all particles to assign their mass, radius and degrees of freedom
+        particle = object(mass = macroparticle_mass,
+                          radius = macro_radius,
+                          DoF = DoF)
+        list = np.append(list, particle) #Appends the particle to a temporary list
+
+    length = len(list)
+
+    for b in range(0, length): #Runs through the list to assign each particle a co-ordinate in the container and a velocity
+        length_2 = len(real_list)
+        particle_velocity_initialise(list[b], temp)
+        random_x_coordinate(list[b], wall_1, wall_2)
+        random_y_coordinate(list[b], wall_1, wall_2)
+        random_z_coordinate(list[b], wall_1, wall_2)
+        for c in range(0, length_2):
+            checker = particle_position_initialise(list[b], real_list[c], wall_1, wall_2) #Loop to check none of the particles are too close to another particle
+            if checker == False:
+                c = 0
+            else:
+                c += 1
+        real_list = np.append(real_list, list[b]) #Appends the particles to a list that will be called upon later
+    return real_list #Returns the list to an overall runner for the code
