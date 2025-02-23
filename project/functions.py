@@ -191,3 +191,56 @@ def particle_setup(num_particles, wall_1, wall_2, temp, macroparticle_mass, real
                 c += 1
         real_list = np.append(real_list, list[b]) #Appends the particles to a list that will be called upon later
     return real_list #Returns the list to an overall runner for the code
+
+#Function for estimating the time a whole simulation will take
+def sim_time_test(real_list, length, wall_1, wall_2): #Takes in info for sim to run a few loops
+    count = 0
+    test = 0
+    time = 0
+    start = timer() #Starts timing practice sim
+    while count < 4: #Runs for 4 loops
+        wall = False
+        particle = False
+        prev_time_step = 0.001
+        if count == 1:
+            start = timer() #Starts timing practice sim
+            time = 0
+        for a in range(0, length): #Moves all particles forward by time step to look for wall collisions
+            euler_cromer_temp(real_list[a], prev_time_step)
+        for b in range(0, length):
+            time_step = wall_collision_detection(real_list[b], wall_1, wall_2)
+            if time_step < prev_time_step:
+                prev_time_step = time_step #Saves the new shortest time step
+                wall = True #Turns on wall collision for the shortest time step
+                particle = False #Turns off particle collision if a wall collision happens at a shorter time step
+                choice_1 = b
+                axis = wall_detection_axis(real_list[b], wall_1, wall_2) #Saves axis of collision
+            for c in range(b+1, length):
+                time_step_1 = particle_collision_detection(real_list[b], real_list[c])
+                if time_step_1 < prev_time_step:
+                    prev_time_step = time_step_1 #Saves the new shortest time step
+                    wall = False #Turns off the wall collision if a particle collision happens at a shorter time step
+                    particle = True #If the shortest time step comes from particle collision
+                    choice_2 = b #Saves particles that collided
+                    choice_3 = c
+        for d in range(0, length):
+            euler_cromer(real_list[d], prev_time_step)
+        if wall == True: #Wall collision
+            wall_resolution(real_list[choice_1], axis)
+        if particle == True: #Particle collision
+            particle_resolution(real_list[choice_2], real_list[choice_3])
+        time += prev_time_step #Steps forward the shortest time step found
+        count += 1 #Inreases the counter
+    end = timer()
+    test = end - start #Calculates time difference from start to end of sim
+    return time, test #Returns the time simulated and how long it took to simulate that time
+
+#Function for checking kinetic energy
+def kinetic_energy_checker(real_list, length):
+    kinetic_energy = 0
+    for a in range(0, length): #Goes through full list of particles
+        sum_total_velocity = 0
+        for b in range(0, 2):
+            sum_total_velocity += (real_list[a].velocity[b])**2 #Sums velocity
+        kinetic_energy += (np.sqrt(sum_total_velocity)) * real_list[a].mass * 0.5 #Converts to kientic energy
+    return kinetic_energy #Returns the total kinetic energy of system
