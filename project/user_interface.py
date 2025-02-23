@@ -36,3 +36,21 @@ def user_interface_checker(sim_time, time_running, time_run):
     if question == "YES":
         asking = True
     return asking #Returns whether you want to continue with the simulation
+
+#Function for taking input for volume of container
+def user_interface_volume():
+    while True:
+        try:
+            volume = float(input("Please enter the volume of container you want simulated: "))
+        except ValueError:
+            print("Sorry that isnt a number.")
+        else:
+            if volume > 0:
+                break
+            else:
+                print("You can't have a negative volume")
+                True
+    len_box = volume ** (1/3) #Treats container as cube and calculates the dimensions
+    wall_1 = [0, 0, 0]
+    wall_2 = [len_box, len_box, len_box]
+    return wall_1, wall_2, volume #Returns the dimensions of the container

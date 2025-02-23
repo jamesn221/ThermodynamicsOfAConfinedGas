@@ -244,3 +244,74 @@ def kinetic_energy_checker(real_list, length):
             sum_total_velocity += (real_list[a].velocity[b])**2 #Sums velocity
         kinetic_energy += (np.sqrt(sum_total_velocity)) * real_list[a].mass * 0.5 #Converts to kientic energy
     return kinetic_energy #Returns the total kinetic energy of system
+
+#Function for detecting a wall collision with a moving wall
+def new_wall_collision_detection(self, wall_1, wall_2, x, y, ang_freq, time):
+    delta_pos_1 = [0, 0, 0]
+    delta_vel_2 = [0, 0, 0]
+    delta_pos_2 = [0, 0, 0]
+    a_1 = [0, 0, 0] #Arrays for quadratic function variables
+    b_1 = [0, 0, 0]
+    c_1 = [0, 0, 0]
+    a_2 = [0, 0, 0]
+    b_2 = [0, 0, 0]
+    c_2 = [0, 0, 0]
+    time_step = 0.01
+    for q in range(0, 3): #Goes through each axis
+        delta_pos_1[q] = self.position[q] - wall_1[q]
+        delta_vel_2[q] = self.velocity[q] - (x + ang_freq*y*np.cos(ang_freq*time))
+        delta_pos_2[q] = self.position[q] - (wall_2[q] + x*time + y*np.sin(ang_freq*time))
+        a_1[q] = (self.velocity[q])**2
+        a_2[q] = (delta_vel_2[q])**2
+        b_1[q] = 2*(self.velocity[q])*(delta_pos_1[q])
+        b_2[q] = 2*(delta_vel_2[q])*(delta_pos_2[q])
+        c_1[q] = ((delta_pos_1[q])**2) + (-1 * ((self.radius)**2))
+        c_2[q] = ((delta_pos_2[q])**2) + (-1 * ((self.radius)**2))
+    axis = 10 #Set stand out number so error can be easily spotted
+    wall = 10 #Set stand out number so error can be easily spotted
+    for p in range(0, 3): #Goes through each axis
+        determinant_1 = (b_1[p]**2) - (4*a_1[p]*c_1[p]) #Finds the determinant for each wall
+        determinant_2 = (b_2[p]**2) - (4*a_2[p]*c_2[p]) #Finds the determinant for each wall
+        if determinant_1 >= 0 and a_1[p] != 0: #Tests if the solution is real
+            time_temp_1 = ((-1 * b_1[p]) + np.sqrt(determinant_1)) / (2*a_1[p])
+            time_temp_2 = ((-1 * b_1[p]) - np.sqrt(determinant_1)) / (2*a_1[p])
+            if time_temp_1 < time_step and time_temp_1 > 0 and time_temp_1 > 1e-17: #Stops machine error being a problem and checks if time step is smaller than last recorded
+                time_step = time_temp_1 #Saves the new time step
+                axis = p #Saves the axis
+                wall = 1 #Saves the wall
+            if time_temp_2 < time_step and time_temp_2 > 0 and time_temp_2 > 1e-17: #Stops machine error being a problem and checks if time step is smaller than last recorded
+                time_step = time_temp_2 #Saves the new time step
+                axis = p #Saves the axis
+                wall = 1 #Saves the wall
+        if determinant_2 >= 0 and a_2[p] != 0:
+            time_temp_3 = ((-1 * b_2[p]) + np.sqrt(determinant_2)) / (2*a_2[p])
+            time_temp_4 = ((-1 * b_2[p]) - np.sqrt(determinant_2)) / (2*a_2[p])
+            if time_temp_3 < time_step and time_temp_3 > 0 and time_temp_3 > 1e-17: #Stops machine error being a problem and checks if time step is smaller than last recorded
+                time_step = time_temp_3 #Saves the new time step
+                axis = p #Saves the axis
+                wall = 2 #Saves the wall
+            if time_temp_4 < time_step and time_temp_4 > 0 and time_temp_4 > 1e-17: #Stops machine error being a problem and checks if time step is smaller than last recorded
+                time_step = time_temp_4 #Saves the new time step
+                axis = p #Saves the axis
+                wall = 2 #Saves the wall
+    return time_step, axis, wall # Only want to save axis and wall in main function if time_step is also lower than prev_time_step
+                                 # This negates the need for wall collisions axis detection function
+
+#Function for resolving wall collisions with time varying boundary conditions
+def new_wall_collision_resolution_specular(self, axis, x, y, ang_freq, time, wall):
+    if wall == 1:
+        self.velocity[axis] = -1 * self.velocity[axis] #Resolves the stationary wall collisions
+    if wall == 2:
+        self.velocity[axis] = (-1 * self.velocity[axis]) + (2 * x) + (2 * ang_freq * y * np.cos(ang_freq * time)) #Resolves the moving wall collisions
+
+#Function for resolving wall collisions using a modified diffusion equation
+def new_wall_collision_resolution_diffuse(self, axis, x, y, ang_freq, time, wall, wall_temp, thermal_cond):
+    for a in range(0, 3): #Sumds velocity over all axis
+        tot_particle_vel += (self.velocity[a])**2
+    particle_temp = (self.mass * tot_particle_vel) / (scipy.constants.Boltzmann) #Reverse engineers approximate temperature of particle based on its velocity
+    delta_vel = ((8 * thermal_cond * (wall_temp - particle_temp) * np.pi * scipy.constants.epsilon_0 * abs(self.velocity[axis]) * 7 * (10**-6)) / (3 * self.mass))**(1/2) #Modified derived diffusion equation for working out change in velocity
+    self.velocity[axis] = self.velocity[axis] + delta_vel #Updates velocity
+    if wall == 1:
+        self.velocity[axis] = -1 * self.velocity[axis] #Resolves the stationary wall collisions
+    if wall == 2:
+        self.velocity[axis] = (-1 * self.velocity[axis]) + (2 * x) + (2 * ang_freq * y * np.cos(ang_freq * time)) #Resolves the moving wall collisions
