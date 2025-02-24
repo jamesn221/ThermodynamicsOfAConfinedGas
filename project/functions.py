@@ -315,3 +315,48 @@ def new_wall_collision_resolution_diffuse(self, axis, x, y, ang_freq, time, wall
         self.velocity[axis] = -1 * self.velocity[axis] #Resolves the stationary wall collisions
     if wall == 2:
         self.velocity[axis] = (-1 * self.velocity[axis]) + (2 * x) + (2 * ang_freq * y * np.cos(ang_freq * time)) #Resolves the moving wall collisions
+
+
+#Function for particle collisions involving interanl degrees of freedom
+def new_particle_resolution(self, body):
+    kin_energy_1 = 0 #Sets kinetic energies of particles to 0
+    kin_energy_2 = 0
+    frac_1 = [0, 0, 0] 
+    frac_2 = [0, 0, 0]
+    for a in range(0, 3):
+        vel_temp_2 = (((2*self.mass)/(self.mass + body.mass)) * self.velocity[a]) - (((self.mass - body.mass)/(self.mass + body.mass)) * body.velocity[a]) #Uses conservation of momentum and kinetic energy in each axis
+        vel_temp_1 = (((self.mass - body.mass)/(self.mass + body.mass)) * self.velocity[a]) + (((2*body.mass)/(self.mass + body.mass)) * body.velocity[a])
+        self.velocity[a] = vel_temp_1 #Assigns the resultant velocities of each particle 
+        body.velocity[a] = vel_temp_2
+
+    for b in range (0, 3): #Sums the velocity in each axis
+        kin_energy_1 += (self.velocity[b])**2
+        kin_energy_2 += (body.velocity[b])**2
+    kin_energy_1 = ((kin_energy_1)**(1/2)) * 0.5 * self.mass #Calculates the kinetic energies of the particles
+    kin_energy_2 = ((kin_energy_2)**(1/2)) * 0.5 * body.mass
+
+    rand_1 = 2
+    rand_2 = 2
+    while rand_1 > 0.75:
+        rand_1 = abs((np.random.randn() + 1) * (self.DoF / (self.DoF + 3))) #Provides a random fraction of energy below 0.75 to go to internal degrees of freedom
+    while rand_2 > 0.75:
+        rand_2 = abs((np.random.randn() + 1) * (body.DoF / (body.DoF + 3)))
+    rot_energy_1 = rand_1 * (kin_energy_1 + self.rot_energy) #Gives each particle the rotational energy decided by the fraction earlier
+    rot_energy_2 = rand_2 * (kin_energy_2 + body.rot_energy)
+
+    rot_difference_1 = self.rot_energy - rot_energy_1 #Finds the difference between the particles start rotational energy and end rotational energy
+    rot_difference_2 = body.rot_energy - rot_energy_2
+
+    for c in range(0, 3):
+        frac_1[c] = ((self.velocity[c]**2) * 0.5 * self.mass) / kin_energy_1 #Finds the fraction of velocity thats in each axis
+        frac_2[c] = ((body.velocity[c]**2) * 0.5 * body.mass) / kin_energy_2
+    
+    kin_energy_1 += rot_difference_1 #Finds the new total kinetic energy of the particle
+    kin_energy_2 += rot_difference_2
+
+    for d in range (0, 3):
+        self.velocity[d] = ((frac_1[d] * kin_energy_1 * 2) / self.mass) ** (1/2) #Finds the new velocity of the particle in each axis
+        body.velocity[d] = ((frac_2[d] * kin_energy_2 * 2) / body.mass) ** (1/2)
+
+    self.rot_energy = rot_energy_1 #Applies the rotational energy to the particle
+    body.rot_energy = rot_energy_2
