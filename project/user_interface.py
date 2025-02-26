@@ -1,4 +1,6 @@
 import math
+import scipy.constants
+import numpy as np
 
 #Function for taking in number of particles, time you want simulated and temperature of the gas you want simulated
 def user_interface():
@@ -54,3 +56,193 @@ def user_interface_volume():
     wall_1 = [0, 0, 0]
     wall_2 = [len_box, len_box, len_box]
     return wall_1, wall_2, volume #Returns the dimensions of the container
+
+#Function for taking inputs for varying boundary conditions
+def user_interface_varying_volume(wall_2):
+    wall_2_max = wall_2[0] - (wall_2[0] / 5) #Limits the amount the container can shrink to
+    x = 0
+    y = 0
+    z = 0
+    periodic_question = input("Do you want the container walls to vary linearly with time or periodically? For linearly, type LIN:    for periodic, type PER:    ") #Asks what time of varying boundary conditions you want
+    while periodic_question != "LIN" and periodic_question != "PER": #Repeats question until an acceptable input is given
+        print("You must have typed it wrong. Capital letters matter!")
+        periodic_question = input("Do you want volume to vary linearly with time or periodically? For linearly, type LIN:    for periodic, type PER:    ")
+    if periodic_question == "LIN": #Takes inputs for linearly varying boundary conditions
+        print("The equation for variance of the boundaries will be the following equation: ")
+        print(wall_2[0], " + x * time") #Gives the structure for the equation by which the conditions will vary
+        while True: #Continues to take inputs until a valid input is given
+            try:
+                x = float(input("Please enter your wanted value for coefficient 'x':    "))
+            except ValueError:
+                print("Sorry that isnt a number.")
+            else:
+                break
+    else: #Takes inputs for periodic boundary conditions
+        while True: #Continues asking for inputs until a valid input is given
+            try:
+                y = float(input("Please enter the amplitude of variance in boundary conditions: ")) #Takes in amplitude of oscillation
+            except ValueError:
+                print("Sorry that isnt a valid number.")
+            else:
+                if y > wall_2_max: #Makes sure the amplitude isnt too large
+                    print("This amplitude will make the box too small to fit the particles in. Choose a smaller amplitude.")
+                    True
+                else:
+                    break
+        while True:
+            try:
+                z = float(input("Please enter the period of the variation of the boundary conditions in seconds: ")) #Takes in period of oscillation
+            except ValueError:
+                print("Sorry that isnt a number.")
+            else:
+                if z > 0: #Makes sure the period of oscillation is positive
+                    break
+                else:
+                    print("You can't have a negative period of oscillation")
+                    True
+    return x, y, z, wall_2_max #Returns the information needed for varying boundary conditions
+
+
+#Functions for taking inputs to run a basic simulation
+def user_interface_general_variables(max_time):
+    while True: #Continues asking for time simulated until a valid input is given
+        try:
+            time_run = float(input("Please enter time in seconds you want simulated: "))
+        except ValueError:
+            print("Sorry that isnt a valid time.")
+        else:
+            if time_run < max_time and time_run > 0: #Makes sure simulation isnt too long and time given is greater than 0
+                break
+            elif max_time == -5: #Added in main running function to run a default time if no input is given
+                break
+            else:
+                print("The time is too long for the chosen boundary conditions")
+                True
+    while True: #Continues taking inputs for temperature of gas until a valid temperature is given
+        try:
+            temp = float(input("Please enter temperature of gas you want simulated: "))
+        except ValueError:
+            print("Sorry that isnt a number.")
+        else:
+            if temp > 0: #Makes sure the temperature isn positive
+                break
+            else:
+                print("You can't have a negative temperature")
+                True
+    return time_run, temp #Returns the time of simulation and temperature
+
+
+#Function for taking inputs needed for elastic particle collision conditions
+def user_interface_elastic_collisions():
+    while True: #Continues taking inputs for number of macro particles wanted
+        try:
+            num_particles = int(input("Please enter number of macro particles wanted: "))
+        except ValueError:
+            print("Sorry that isnt an integer number.")
+        else:
+            if num_particles > 0: #Makes sure the value given is positive
+                break
+            else:
+                print("You can't have a negative number of macro particles")
+                True
+    while True: #Continues taking inputs for number of moles wanted until a valid one is given
+        try:
+            moles = float(input("Please enter the number of moles you want simulated: "))
+        except ValueError:
+            print("Sorry that isnt a number.")
+        else:
+            if moles > 0: #Makes sure the number of moles is positive
+                break
+            else:
+                print("You can't have a negative number of moles")
+                True
+    while True: #Continues taking inputs for the molecular mass of the particle until a valid input is given
+        try:
+            mass = float(input("Please enter the molecular mass of particle you want simulated: "))
+        except ValueError:
+            print("Sorry that isnt a number.")
+        else:
+            if mass > 0: #Makes sure the mass given is positive
+                break
+            else:
+                print("You can't have a negative molecular mass")
+                True
+    macro_mass = ((moles*scipy.constants.N_A)/num_particles) * mass * scipy.constants.m_u #Calculates the mass of one macro particle
+    return num_particles, macro_mass #Returns the number and mass of the macro particles
+
+
+#Function for taking in inputs for conditions needed for inelastic collisions
+def user_interface_inelastic_collisions():
+    while True: #Continues taking inputs for number of macro particles until a valid input is given
+        try:
+            num_particles = int(input("Please enter number of macro particles wanted: "))
+        except ValueError:
+            print("Sorry that isnt an integer number.")
+        else:
+            if num_particles > 0: #Makes sure the value given is positive
+                break
+            else:
+                print("You can't have a negative number of macro particles")
+                True
+    while True: #Continues taking inputs for number of moles until a valid input is given
+        try:
+            moles = float(input("Please enter the number of moles you want simulated: "))
+        except ValueError:
+            print("Sorry that isnt a number.")
+        else:
+            if moles > 0: #Makes sure the value given is positive
+                break
+            else:
+                print("You can't have a negative number of moles")
+                True
+    while True: #Continues taking inputs for molecular mass of the particle until a valid input is given
+        try:
+            mass = float(input("Please enter the molecular mass of particle you want simulated: "))
+        except ValueError:
+            print("Sorry that isnt a number.")
+        else:
+            if mass > 0: #Makes sure the value given is positive
+                break
+            else:
+                print("You can't have a negative molecular mass")
+                True
+    while True: #Continues taking in inputs for the number of rotational degrees of freedom the particles have until a valid value is given
+        try:
+            DoF = int(input("Please enter the number of total rotational degrees of freedom the particle has: "))
+        except ValueError:
+            print("Sorry that isnt an integer number")
+        else:
+            if DoF > 0 and DoF <= 3: #Makes sure the value given is positive
+                break
+            else:
+                print("You can't have a negative value or a value greater than 3 for rotational degrees of freedom")
+                True
+    macro_mass = ((moles*scipy.constants.N_A)/num_particles) * mass * scipy.constants.m_u #Calculates the mass of each macro particle
+    return num_particles, macro_mass, DoF #Returns the number of macro particles, their mass and their number of rotational degrees of freedom
+
+
+#Funtion for taking inputs for the boundary needed for a diffusion equation
+def user_interface_wall_temp():
+    while True: #Continues taking inputs for the temperature of the wall until a valid input is given
+        try:
+            wall_temp = float(input("Please enter the temperature of the wall you want simulated: "))
+        except ValueError:
+            print("Sorry that isnt a number.")
+        else:
+            if wall_temp > 0: #Makes sure the wall temperature is positive
+                break
+            else:
+                print("You can't have a negative wall temperature")
+                True
+    while True: #Continues taking inputs for the thermal conductivity of the wall until a valid input is given
+        try:
+            thermal_cond = float(input("Please enter the thermal conductivity of the wall: "))
+        except ValueError:
+            print("Sorry that isn't a number.")
+        else:
+            if thermal_cond > 0 and thermal_cond <= 1: #Makes sure the thermal conductivity given is between 0 and 1
+                break
+            else:
+                print("You can't have a negative value or a value greaer than 1.")
+                True
+    return wall_temp, thermal_cond #Returns the wall temperature and its thermal conductivity
