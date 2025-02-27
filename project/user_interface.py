@@ -246,3 +246,47 @@ def user_interface_wall_temp():
                 print("You can't have a negative value or a value greaer than 1.")
                 True
     return wall_temp, thermal_cond #Returns the wall temperature and its thermal conductivity
+
+#Function for taking in a maximum and minimum temperature to look at how pressure varies in this range of temperatures
+def plot_vs_temp():
+    while True: #Continues taking an input of minimum temperature until a valid input is given
+        try:
+            min_temp = float(input("Please enter the lower boundary of temperture you want plotted: "))
+        except ValueError:
+            print("Sorry that isnt a number.")
+        else:
+            if min_temp > 0: #Checks the temperature value given is positive
+                break
+            else:
+                print("You can't have a negative value of temperature")
+                True
+    while True: #Continues taking inputs for maximum temperature until a valid input is given
+        try:
+            max_temp = float(input("Please enter the upper boundary of temperature you want plotted: "))
+        except ValueError:
+            print("Sorry that isnt a number.")
+        else:
+            if max_temp > min_temp: #Checks the maximum temperature is larger than the minimum temperature given
+                break
+            else:
+                print("You can't have a value for maximum temperature less than the minimum")
+                True
+    while True: #Continues asking for how many different temperatures you want simulated
+        try:
+            data_points = int(input("Please enter the number of data points you want: ")) 
+        except ValueError:
+            print("Sorry that isnt an integer number.")
+        else:
+            if data_points >= 2: #Makes sure the value given is at least 2 (maximum and minimum temperature)
+                break
+            else:
+                print("The minimum value is 2")
+                True
+    temps = [] #Creates array to store list of temperatures
+    temp_difference = (max_temp - min_temp) / (data_points - 1) #Finds the difference in temperature between each point
+    for a in range(0, data_points):
+        x = min_temp + (temp_difference * a) #Finds the temperature that gets appended to the array
+        temps = np.append(temps, x)
+    return temps #Returns the array of temperatures
+
+
