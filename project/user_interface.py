@@ -289,4 +289,21 @@ def plot_vs_temp():
         temps = np.append(temps, x)
     return temps #Returns the array of temperatures
 
-
+def user_interface_data_plotter():
+    selector = False
+    data_points = 0
+    while selector == False:
+        print("Type 1 for Temperature")
+        print("Type 2 for Particles")
+        print("Type 3 for Volume")
+        choice = input("Please enter variable you want tested: ")
+        if choice == "1" or choice == "2" or choice == "3":
+            selector = True
+    while True:
+        try:
+            data_points = abs(int(input("Please enter number of data points wanted: ")))
+        except ValueError:
+            print("Sorry that isnt an integer number.")
+        else:
+            break
+    return choice, data_points

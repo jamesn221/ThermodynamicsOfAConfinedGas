@@ -17,8 +17,12 @@ from user_interface import user_interface_inelastic_collisions
 from user_interface import user_interface_wall_temp
 from user_interface import plot_vs_temp
 from user_interface import user_interface_varying_volume
+from functions import new_wall_collision_resolution_diffuse
+from functions import new_wall_collision_detection
+from functions import new_particle_resolution
+from functions import new_wall_collision_resolution_specular
 
-
+"""
 wall_1 = [0, 0, 0] #Sets boundary conditions
 wall_2 = [10, 10, 10]
 asking = False
@@ -71,7 +75,7 @@ while time < time_run: #Overall loop for time thats simulated
         particle_resolution(real_list[choice_2], real_list[choice_3]) #Resolves the particle collision
         particle_collisions += 1
     time += prev_time_step #Moves the simulation forward by the time step
-
+"""
 
 #Overall Function to take find out what conditions are wanted and to take in the values
 def user_interface_runner():
@@ -149,3 +153,166 @@ def user_interface_runner():
             real_list = particle_setup(num_particles_2, wall_1, wall_2, temp, macro_mass_2, real_list, macro_radius_2, DoF) #Apeends each particle to the array with their positions and velocities
         species += 1 #Moves onto next species in loop
     return wall_1, wall_2, x, y, ang_freq, time_run, wall_temp, thermal_cond, reflection_question, run_question, collision_question, real_list, temps #Returns all information needed to run the simualtion
+
+#Function for testing one temperature with elastic particle collisions and diffuse wall collisions
+def diffuse_1_elastic(real_list, time_run, wall_1, wall_2, x, y, ang_freq, wall_temp, thermal_cond):
+    time = 0 #Sets time back to 0 after user interface duration checker
+    length = len(real_list)
+    while time < time_run: #Runs until time is reached
+        wall_coll = False #Sets type of collision back to false after each loop
+        part_coll = False #Sets type of collision back to false after each loop
+        prev_time_step = 0.01 #Sets time step if no collision occurs in this time
+        for a in range(0, length):
+            time_step, axis, wall = new_wall_collision_detection(real_list[a], wall_1, wall_2, x, y, ang_freq, time) #Detects wall collision time step and with which axis
+            if time_step < prev_time_step: #Will save time step if its shorter than previously shortest one
+                prev_time_step = time_step
+                wall_coll = True #Saves that a wall collision had the shortest time step
+                part_coll = False
+                choice_1 = a #Saves which particle had the collision
+            for b in range(a+1, length): #Checks for particle collisions with all other particles later in list
+                time_step_1 = particle_collision_detection(real_list[a], real_list[b]) #Finds the time step for particle collision
+                if time_step_1 < prev_time_step: #Saves time step if shorter than previous shortest time step
+                    prev_time_step = time_step_1
+                    wall_coll = False
+                    part_coll = True #Saves that it was a particle collision
+                    choice_2 = a #Records the aprticles involved in the collision
+                    choice_3 = b
+        for c in range(0, length):
+            euler_cromer(real_list[c], prev_time_step) #Updates the particles positions using the shortest time step found
+        if wall_coll == True:
+            new_wall_collision_resolution_diffuse(real_list[choice_1], axis, x, y, ang_freq, time, wall, wall_temp, thermal_cond) #If it was a wall collision it resolves the collision for the particle
+        if part_coll == True:
+            particle_resolution(real_list[choice_2], real_list[choice_3]) #If it was a particle collision it resolves both particles
+        time += prev_time_step #Updates the total time
+        for d in range (0, length): #Returns any particles that escape the box due to machine accuracy problems back into the box (not actually found to have been used but there just in case)
+            for e in range (0, 3):
+                if real_list[d].position[e] < wall_1[e]:
+                    real_list[d].position[e] = wall_1[e] + real_list[d].radius * 1.1
+                    new_wall_collision_resolution_diffuse(real_list[d], e, x, y, ang_freq, time, 1, wall_temp, thermal_cond)
+                if real_list[d].position[e] > wall_2[e]:
+                    real_list[d].position[e] = wall_2[e] - real_list[d].radius * 1.1
+                    new_wall_collision_resolution_diffuse(real_list[d], e, x, y, ang_freq, time, 2, wall_temp, thermal_cond)
+        print("Time is: ",time) #Prints the time for the user to know how far the simulation it is
+
+
+#Function for testing one temperature for inelastic particle collisions and diffuse boundary collisions
+def diffuse_1_inelastic(real_list, time_run, wall_1, wall_2, x, y, ang_freq, wall_temp, thermal_cond):
+    time = 0 #Sets time to 0 after user interface checking duration simulation will take
+    length = len(real_list)
+    while time < time_run: #Runs until max time is reached
+        wall_coll = False #Sets type of collisions back to false for each loop
+        part_coll = False
+        prev_time_step = 0.01 #Sets time step if no collision occurs within this time frame
+        for a in range(0, length):
+            time_step, axis, wall = new_wall_collision_detection(real_list[a], wall_1, wall_2, x, y, ang_freq, time) #Detects time and axis of wall collision for each particle
+            if time_step < prev_time_step: #Saves time step if its shorter than previous shortest time step
+                prev_time_step = time_step
+                wall_coll = True #Saves that its a wall collision
+                part_coll = False
+                choice_1 = a #Saves the particle involvced in collision
+            for b in range(a+1, length): #Runs through for particle collisions with all particles later in the list
+                time_step_1 = particle_collision_detection(real_list[a], real_list[b]) #Detects time for particle collision
+                if time_step_1 < prev_time_step: #Saves time step if shorter than previous shortest time step
+                    prev_time_step = time_step_1
+                    wall_coll = False
+                    part_coll = True #Saves that its a particle collision
+                    choice_2 = a #Saves the particles involved in the collision
+                    choice_3 = b
+        for c in range(0, length):
+            euler_cromer(real_list[c], prev_time_step) #Updates the particles positions using shortest time step found
+        if wall_coll == True:
+            new_wall_collision_resolution_diffuse(real_list[choice_1], axis, x, y, ang_freq, time, wall, wall_temp, thermal_cond) #Resolves the particle involved in wall collision
+        if part_coll == True:
+            new_particle_resolution(real_list[choice_2], real_list[choice_3]) #Resolves the particles involved in collision
+        time += prev_time_step #Updates time of simulation
+        for d in range (0, length): #Returns any particles that escape box due to machine accuracy (not actually seen to have been used in tests, there just in case)
+            for e in range (0, 3):
+                if real_list[d].position[e] < wall_1[e]:
+                    real_list[d].position[e] = wall_1[e] + real_list[d].radius * 1.1
+                    new_wall_collision_resolution_diffuse(real_list[d], e, x, y, ang_freq, time, 1, wall_temp, thermal_cond)
+                if real_list[d].position[e] > wall_2[e]:
+                    real_list[d].position[e] = wall_2[e] - real_list[d].radius * 1.1
+                    new_wall_collision_resolution_diffuse(real_list[d], e, x, y, ang_freq, time, 2, wall_temp, thermal_cond)
+        print("Time is: ",time) #Prints the time for user to see how far through simulation it is
+
+
+#Function for simulating for one temperature with elastic particle collisions and specular boundary conditions
+def specular_1_elastic(real_list, time_run, wall_1, wall_2, x, y, ang_freq):
+    time = 0 #Sets time to 0 after user interface checking simulation duration
+    length = len(real_list)
+    while time < time_run: #Runs until target time is reached
+        wall_coll = False #Sets type of collision back to false for each loop
+        part_coll = False
+        prev_time_step = 0.01 #Sets time step if no shorter time step is found
+        for a in range(0, length):
+            time_step, axis, wall = new_wall_collision_detection(real_list[a], wall_1, wall_2, x, y, ang_freq, time) #Detects wall collisions time step for each particle
+            if time_step < prev_time_step: #Saves time step if its shorter than previous shortest time step
+                prev_time_step = time_step
+                wall_coll = True #Saves that its a wall collisions
+                part_coll = False
+                choice_1 = a #Saves particle involved in collision
+            for b in range(a+1, length): #Checks for time step for collision for each particle later in the list
+                time_step_1 = particle_collision_detection(real_list[a], real_list[b]) #Finds time step for particle collision
+                if time_step_1 < prev_time_step: #Saves time step if its shorter than previous shortest time step
+                    prev_time_step = time_step_1
+                    wall_coll = False
+                    part_coll = True #Saves that its a particle collision
+                    choice_2 = a #Saves particles involved in collision
+                    choice_3 = b
+        for c in range(0, length):
+            euler_cromer(real_list[c], prev_time_step) #Updates particles using shortest time step found
+        if wall_coll == True:
+            new_wall_collision_resolution_specular(real_list[choice_1], axis, x, y, ang_freq, time, wall) #Resolves particle involved in boundary collision using specular reflection
+        if part_coll == True:
+            particle_resolution(real_list[choice_2], real_list[choice_3]) #Resolves particles involved in collision using elastic collisions
+        time += prev_time_step #Updates time of simulation
+        for d in range (0, length): #Returns any particles that escape box due to machine accuracy (not actually seen to have been used in tests, there just in case)
+            for e in range (0, 3):
+                if real_list[d].position[e] < wall_1[e]:
+                    real_list[d].position[e] = wall_1[e] + real_list[d].radius * 1.1
+                    new_wall_collision_resolution_specular(real_list[d], e, x, y, ang_freq, time, 1)
+                if real_list[d].position[e] > wall_2[e]:
+                    real_list[d].position[e] = wall_2[e] - real_list[d].radius * 1.1
+                    new_wall_collision_resolution_specular(real_list[d], e, x, y, ang_freq, time, 2)
+        print("Time is: ",time) #Prints time so user knows how far through simulation it is
+
+
+#Function for simulating for one temperature with specular boundary collisions and inelastic particle collisions
+def specular_1_inelastic(real_list, time_run, wall_1, wall_2, x, y, ang_freq):
+    time = 0 #Sets time back to 0 after user interface chacking duration of simulation
+    length = len(real_list)
+    while time < time_run: #Runs until time set is reached
+        wall_coll = False #Sets type of collision back to false for each loop
+        part_coll = False
+        prev_time_step = 0.01 #Sets time step if no shorter time step is found
+        for a in range(0, length):
+            time_step, axis, wall = new_wall_collision_detection(real_list[a], wall_1, wall_2, x, y, ang_freq, time) #Finds time step and axis of collision for each particle
+            if time_step < prev_time_step: #Saves time step if it's shorter than previous shortest time step
+                prev_time_step = time_step
+                wall_coll = True #Saves that it's a wall collision
+                part_coll = False
+                choice_1 = a #Saves the particle that collided
+            for b in range(a+1, length):
+                time_step_1 = particle_collision_detection(real_list[a], real_list[b]) #Checks for particle collisions with all particles later in the list
+                if time_step_1 < prev_time_step: #Saves time step if its shorter than previous shortest time step
+                    prev_time_step = time_step_1
+                    wall_coll = False
+                    part_coll = True #Saves that it's a particle collision
+                    choice_2 = a #Saves the particles involved in the collision
+                    choice_3 = b
+        for c in range(0, length):
+            euler_cromer(real_list[c], prev_time_step) #Updates the particle positions based on the time step found
+        if wall_coll == True:
+            new_wall_collision_resolution_specular(real_list[choice_1], axis, x, y, ang_freq, time, wall) #Resolves particle wall collision using specular reflection
+        if part_coll == True:
+            new_particle_resolution(real_list[choice_2], real_list[choice_3]) #Resolves particle collision using inelastic collision
+        time += prev_time_step #Updates time of simulation
+        for d in range (0, length): #Returns any particles that escape box due to machine accuracy (not actually seen to have been used in tests, there just in case)
+            for e in range (0, 3):
+                if real_list[d].position[e] < wall_1[e]:
+                    real_list[d].position[e] = wall_1[e] + real_list[d].radius * 1.1
+                    new_wall_collision_resolution_specular(real_list[d], e, x, y, ang_freq, time, 1)
+                if real_list[d].position[e] > wall_2[e]:
+                    real_list[d].position[e] = wall_2[e] - real_list[d].radius * 1.1
+                    new_wall_collision_resolution_specular(real_list[d], e, x, y, ang_freq, time, 2)
+        print("Time is: ",time) #Prints time of simulation so user knows how far through simulation it is
