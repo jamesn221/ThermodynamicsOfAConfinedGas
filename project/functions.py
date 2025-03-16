@@ -299,14 +299,20 @@ def new_wall_collision_detection(self, wall_1, wall_2, x, y, ang_freq, time):
 
 #Function for resolving wall collisions with time varying boundary conditions
 def new_wall_collision_resolution_specular(self, axis, x, y, ang_freq, time, wall):
+    temp_pressure_store = 0 #Resets the temporary store for pressure to 0 each time the function is used
+    temp_pressure_store += abs(self.velocity[axis]*self.mass) #Adds the initial momentum of the particle in the axis direction of the collision
     if wall == 1:
         self.velocity[axis] = -1 * self.velocity[axis] #Resolves the stationary wall collisions
     if wall == 2:
         self.velocity[axis] = (-1 * self.velocity[axis]) + (2 * x) + (2 * ang_freq * y * np.cos(ang_freq * time)) #Resolves the moving wall collisions
+    temp_pressure_store += abs(self.velocity[axis]*self.mass) #Adds the momentum of the particle in the axis direction of collision after the collision to find the change in momentum
+    return temp_pressure_store #Returns the change in momentum equivalent to pressure exerted
 
 #Function for resolving wall collisions using a modified diffusion equation
 def new_wall_collision_resolution_diffuse(self, axis, x, y, ang_freq, time, wall, wall_temp, thermal_cond):
-    for a in range(0, 3): #Sumds velocity over all axis
+    temp_pressure_store = 0 #Resets the temporary pressure store to 0 each time the function is used
+    temp_pressure_store += abs(self.velocity[axis]*self.mass) #Adds the initial momentum of the particle in the axis direction of the collision
+    for a in range(0, 3): #Sums velocity over all axis
         tot_particle_vel += (self.velocity[a])**2
     particle_temp = (self.mass * tot_particle_vel) / (scipy.constants.Boltzmann) #Reverse engineers approximate temperature of particle based on its velocity
     delta_vel = ((8 * thermal_cond * (wall_temp - particle_temp) * np.pi * scipy.constants.epsilon_0 * abs(self.velocity[axis]) * 7 * (10**-6)) / (3 * self.mass))**(1/2) #Modified derived diffusion equation for working out change in velocity
@@ -315,6 +321,8 @@ def new_wall_collision_resolution_diffuse(self, axis, x, y, ang_freq, time, wall
         self.velocity[axis] = -1 * self.velocity[axis] #Resolves the stationary wall collisions
     if wall == 2:
         self.velocity[axis] = (-1 * self.velocity[axis]) + (2 * x) + (2 * ang_freq * y * np.cos(ang_freq * time)) #Resolves the moving wall collisions
+    temp_pressure_store += abs(self.velocity[axis]*self.mass) #Adds the momentum of the particle in the axis direction of collision after the collision to find the change in momentum
+    return temp_pressure_store #Returns the change in momentum equivalent to pressure exerted
 
 
 #Function for particle collisions involving interanl degrees of freedom
