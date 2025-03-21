@@ -145,7 +145,7 @@ def user_interface_runner():
         if collision_question == "ELASTIC":
             num_particles, macro_mass = user_interface_elastic_collisions() #Takes inputs for the number of macro particles and calculates their mass
             DoF = 0
-            macro_radius = ((3 * (volume/num_particles))/(4 * np.pi)) ** (1/3) #Calculates the radius of each macro particle
+            macro_radius = ((3 * (3.89*(10**-4)) * (volume/num_particles))/(4 * np.pi)) ** (1/3) #Calculates the radius of each macro particle
             real_list = particle_setup(num_particles, wall_1, wall_2, temp, macro_mass, real_list, macro_radius, DoF) #Appends each particle to the array with their positions and velocities
         else:
             num_particles_2, macro_mass_2, DoF = user_interface_inelastic_collisions()
