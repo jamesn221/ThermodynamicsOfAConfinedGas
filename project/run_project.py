@@ -21,6 +21,7 @@ from functions import new_wall_collision_resolution_diffuse
 from functions import new_wall_collision_detection
 from functions import new_particle_resolution
 from functions import new_wall_collision_resolution_specular
+from testing import TESTING
 
 """
 wall_1 = [0, 0, 0] #Sets boundary conditions
@@ -158,16 +159,20 @@ def user_interface_runner():
 def diffuse_1_elastic(real_list, time_run, wall_1, wall_2, x, y, ang_freq, wall_temp, thermal_cond):
     time = 0 #Sets time back to 0 after user interface duration checker
     pressure = 0 #Sets pressure to 0 at the start of the simulation
+    wall_count = 0
     length = len(real_list)
+    average_temp_start = TESTING.average_temp_finder(real_list)
     while time < time_run: #Runs until time is reached
         temp_pressure_store = 0 #Sets the temporary store to 0 so no false pressure is added
         wall_coll = False #Sets type of collision back to false after each loop
         part_coll = False #Sets type of collision back to false after each loop
         prev_time_step = 0.01 #Sets time step if no collision occurs in this time
         for a in range(0, length):
-            time_step, axis, wall = new_wall_collision_detection(real_list[a], wall_1, wall_2, x, y, ang_freq, time) #Detects wall collision time step and with which axis
+            time_step, axis_store, wall_store = new_wall_collision_detection(real_list[a], wall_1, wall_2, x, y, ang_freq, time) #Detects wall collision time step and with which axis
             if time_step < prev_time_step: #Will save time step if its shorter than previously shortest one
                 prev_time_step = time_step
+                axis = axis_store
+                wall = wall_store
                 wall_coll = True #Saves that a wall collision had the shortest time step
                 part_coll = False
                 choice_1 = a #Saves which particle had the collision
@@ -183,19 +188,28 @@ def diffuse_1_elastic(real_list, time_run, wall_1, wall_2, x, y, ang_freq, wall_
             euler_cromer(real_list[c], prev_time_step) #Updates the particles positions using the shortest time step found
         if wall_coll == True:
             temp_pressure_store = new_wall_collision_resolution_diffuse(real_list[choice_1], axis, x, y, ang_freq, time, wall, wall_temp, thermal_cond) #If it was a wall collision it resolves the collision for the particle and returns the change in pressure
+            wall_count += 1
         if part_coll == True:
             particle_resolution(real_list[choice_2], real_list[choice_3]) #If it was a particle collision it resolves both particles
         time += prev_time_step #Updates the total time
         for d in range (0, length): #Returns any particles that escape the box due to machine accuracy problems back into the box (not actually found to have been used but there just in case)
             for e in range (0, 3):
-                if real_list[d].position[e] < wall_1[e]:
+                if real_list[d].position[e] < (wall_1[e]-(real_list[d].radius*2)):
                     real_list[d].position[e] = wall_1[e] + real_list[d].radius * 1.1
-                    new_wall_collision_resolution_diffuse(real_list[d], e, x, y, ang_freq, time, 1, wall_temp, thermal_cond)
-                if real_list[d].position[e] > wall_2[e]:
+                    temp_pressure_store = new_wall_collision_resolution_diffuse(real_list[d], e, x, y, ang_freq, time, 1, wall_temp, thermal_cond)
+                if real_list[d].position[e] > (wall_2[e]+(real_list[d].radius*2)):
                     real_list[d].position[e] = wall_2[e] - real_list[d].radius * 1.1
-                    new_wall_collision_resolution_diffuse(real_list[d], e, x, y, ang_freq, time, 2, wall_temp, thermal_cond)
+                    temp_pressure_store = new_wall_collision_resolution_diffuse(real_list[d], e, x, y, ang_freq, time, 2, wall_temp, thermal_cond)
         pressure += temp_pressure_store #Sums the pressure from a boundary collision
         print("Time is: ",time) #Prints the time for the user to know how far the simulation it is
+    print("wall collisions: ",wall_count)
+    surface_area = 6 * (wall_2[0]-wall_1[0])**2
+    pressure = (pressure/surface_area)*(1/(time))
+    average_temp_end = TESTING.average_temp_finder(real_list)
+    print("start temp is: ",average_temp_start)
+    print("end temp is: ",average_temp_end)
+    print("Pressure is: ",pressure)
+    
 
 
 #Function for testing one temperature for inelastic particle collisions and diffuse boundary collisions
@@ -209,9 +223,11 @@ def diffuse_1_inelastic(real_list, time_run, wall_1, wall_2, x, y, ang_freq, wal
         part_coll = False
         prev_time_step = 0.01 #Sets time step if no collision occurs within this time frame
         for a in range(0, length):
-            time_step, axis, wall = new_wall_collision_detection(real_list[a], wall_1, wall_2, x, y, ang_freq, time) #Detects time and axis of wall collision for each particle
+            time_step, axis_store, wall_store = new_wall_collision_detection(real_list[a], wall_1, wall_2, x, y, ang_freq, time) #Detects time and axis of wall collision for each particle
             if time_step < prev_time_step: #Saves time step if its shorter than previous shortest time step
                 prev_time_step = time_step
+                axis = axis_store
+                wall = wall_store
                 wall_coll = True #Saves that its a wall collision
                 part_coll = False
                 choice_1 = a #Saves the particle involvced in collision
@@ -232,20 +248,26 @@ def diffuse_1_inelastic(real_list, time_run, wall_1, wall_2, x, y, ang_freq, wal
         time += prev_time_step #Updates time of simulation
         for d in range (0, length): #Returns any particles that escape box due to machine accuracy (not actually seen to have been used in tests, there just in case)
             for e in range (0, 3):
-                if real_list[d].position[e] < wall_1[e]:
+                if real_list[d].position[e] < (wall_1[e]-(real_list[d].radius*2)):
                     real_list[d].position[e] = wall_1[e] + real_list[d].radius * 1.1
-                    new_wall_collision_resolution_diffuse(real_list[d], e, x, y, ang_freq, time, 1, wall_temp, thermal_cond)
-                if real_list[d].position[e] > wall_2[e]:
+                    temp_pressure_store = new_wall_collision_resolution_diffuse(real_list[d], e, x, y, ang_freq, time, 1, wall_temp, thermal_cond)
+                if real_list[d].position[e] > (wall_2[e]+(real_list[d].radius*2)):
                     real_list[d].position[e] = wall_2[e] - real_list[d].radius * 1.1
-                    new_wall_collision_resolution_diffuse(real_list[d], e, x, y, ang_freq, time, 2, wall_temp, thermal_cond)
+                    temp_pressure_store = new_wall_collision_resolution_diffuse(real_list[d], e, x, y, ang_freq, time, 2, wall_temp, thermal_cond)
         pressure += temp_pressure_store #Sums the pressure
         print("Time is: ",time) #Prints the time for user to see how far through simulation it is
+    surface_area = 6 * (wall_2[0]-wall_1[0])**2
+    pressure = (pressure/surface_area)*(1/(time))
+    print("Pressure is: ",pressure)
 
 
 #Function for simulating for one temperature with elastic particle collisions and specular boundary conditions
 def specular_1_elastic(real_list, time_run, wall_1, wall_2, x, y, ang_freq):
     time = 0 #Sets time to 0 after user interface checking simulation duration
     pressure = 0 #Sets pressure to 0 at the start of each simulation
+    wall_count = 0
+    particle_count = 0
+    average_pressure = 0
     length = len(real_list)
     while time < time_run: #Runs until target time is reached
         temp_pressure_store = 0 #Sets the temporary store back to 0 so no false pressure is added
@@ -253,37 +275,48 @@ def specular_1_elastic(real_list, time_run, wall_1, wall_2, x, y, ang_freq):
         part_coll = False
         prev_time_step = 0.01 #Sets time step if no shorter time step is found
         for a in range(0, length):
-            time_step, axis, wall = new_wall_collision_detection(real_list[a], wall_1, wall_2, x, y, ang_freq, time) #Detects wall collisions time step for each particle
+            time_step, axis_store, wall_store = new_wall_collision_detection(real_list[a], wall_1, wall_2, x, y, ang_freq, time) #Detects wall collisions time step for each particle
             if time_step < prev_time_step: #Saves time step if its shorter than previous shortest time step
                 prev_time_step = time_step
+                axis = axis_store
+                wall = wall_store
                 wall_coll = True #Saves that its a wall collisions
                 part_coll = False
                 choice_1 = a #Saves particle involved in collision
-            for b in range(a+1, length): #Checks for time step for collision for each particle later in the list
-                time_step_1 = particle_collision_detection(real_list[a], real_list[b]) #Finds time step for particle collision
-                if time_step_1 < prev_time_step: #Saves time step if its shorter than previous shortest time step
-                    prev_time_step = time_step_1
-                    wall_coll = False
-                    part_coll = True #Saves that its a particle collision
-                    choice_2 = a #Saves particles involved in collision
-                    choice_3 = b
+            #for b in range(a+1, length): #Checks for time step for collision for each particle later in the list
+                #time_step_1 = particle_collision_detection(real_list[a], real_list[b]) #Finds time step for particle collision
+                #if time_step_1 < prev_time_step: #Saves time step if its shorter than previous shortest time step
+                    #prev_time_step = time_step_1
+                    #wall_coll = False
+                    #part_coll = True #Saves that its a particle collision
+                    #choice_2 = a #Saves particles involved in collision
+                    #choice_3 = b
         for c in range(0, length):
             euler_cromer(real_list[c], prev_time_step) #Updates particles using shortest time step found
         if wall_coll == True:
             temp_pressure_store = new_wall_collision_resolution_specular(real_list[choice_1], axis, x, y, ang_freq, time, wall) #Resolves particle involved in boundary collision using specular reflection and returns any change in momentum
-        if part_coll == True:
-            particle_resolution(real_list[choice_2], real_list[choice_3]) #Resolves particles involved in collision using elastic collisions
+            wall_count += 1
+        #if part_coll == True:
+            #particle_resolution(real_list[choice_2], real_list[choice_3]) #Resolves particles involved in collision using elastic collisions
+            #particle_count += 1
         time += prev_time_step #Updates time of simulation
         for d in range (0, length): #Returns any particles that escape box due to machine accuracy (not actually seen to have been used in tests, there just in case)
             for e in range (0, 3):
-                if real_list[d].position[e] < wall_1[e]:
+                if real_list[d].position[e] < (wall_1[e]-(real_list[d].radius)):
                     real_list[d].position[e] = wall_1[e] + real_list[d].radius * 1.1
-                    new_wall_collision_resolution_specular(real_list[d], e, x, y, ang_freq, time, 1)
-                if real_list[d].position[e] > wall_2[e]:
+                    temp_pressure_store = new_wall_collision_resolution_specular(real_list[d], e, x, y, ang_freq, time, 1)
+                if real_list[d].position[e] > (wall_2[e]+(real_list[d].radius)):
                     real_list[d].position[e] = wall_2[e] - real_list[d].radius * 1.1
-                    new_wall_collision_resolution_specular(real_list[d], e, x, y, ang_freq, time, 2)
+                    temp_pressure_store = new_wall_collision_resolution_specular(real_list[d], e, x, y, ang_freq, time, 2)
         pressure += temp_pressure_store #Sums the change in pressure from a boundary collision if it occurs
         print("Time is: ",time) #Prints time so user knows how far through simulation it is
+    surface_area = 6 * (wall_2[0]-wall_1[0])**2
+    pressure = (pressure/surface_area)*(1/(time))
+    average_pressure = pressure/wall_count
+    print("Pressure is: ", pressure)
+    print("Number of wall collisions: ", wall_count)
+    print("Number of particle-particle collisions: ", particle_count)
+    print("Average pressure from each collision is: ",average_pressure)
 
 
 #Function for simulating for one temperature with specular boundary collisions and inelastic particle collisions
@@ -297,9 +330,11 @@ def specular_1_inelastic(real_list, time_run, wall_1, wall_2, x, y, ang_freq):
         part_coll = False
         prev_time_step = 0.01 #Sets time step if no shorter time step is found
         for a in range(0, length):
-            time_step, axis, wall = new_wall_collision_detection(real_list[a], wall_1, wall_2, x, y, ang_freq, time) #Finds time step and axis of collision for each particle
+            time_step, axis_store, wall_store = new_wall_collision_detection(real_list[a], wall_1, wall_2, x, y, ang_freq, time) #Finds time step and axis of collision for each particle
             if time_step < prev_time_step: #Saves time step if it's shorter than previous shortest time step
                 prev_time_step = time_step
+                axis = axis_store
+                wall = wall_store
                 wall_coll = True #Saves that it's a wall collision
                 part_coll = False
                 choice_1 = a #Saves the particle that collided
@@ -320,11 +355,14 @@ def specular_1_inelastic(real_list, time_run, wall_1, wall_2, x, y, ang_freq):
         time += prev_time_step #Updates time of simulation
         for d in range (0, length): #Returns any particles that escape box due to machine accuracy (not actually seen to have been used in tests, there just in case)
             for e in range (0, 3):
-                if real_list[d].position[e] < wall_1[e]:
+                if real_list[d].position[e] < (wall_1[e]-(real_list[d].radius*2)):
                     real_list[d].position[e] = wall_1[e] + real_list[d].radius * 1.1
-                    new_wall_collision_resolution_specular(real_list[d], e, x, y, ang_freq, time, 1)
-                if real_list[d].position[e] > wall_2[e]:
+                    temp_pressure_store = new_wall_collision_resolution_specular(real_list[d], e, x, y, ang_freq, time, 1)
+                if real_list[d].position[e] > (wall_2[e]+(real_list[d].radius*2)):
                     real_list[d].position[e] = wall_2[e] - real_list[d].radius * 1.1
-                    new_wall_collision_resolution_specular(real_list[d], e, x, y, ang_freq, time, 2)
+                    temp_pressure_store = new_wall_collision_resolution_specular(real_list[d], e, x, y, ang_freq, time, 2)
         pressure += temp_pressure_store #Adds any pressure from a boundary collision
         print("Time is: ",time) #Prints time of simulation so user knows how far through simulation it is
+    surface_area = 6 * (wall_2[0]-wall_1[0])**2
+    pressure = (pressure/surface_area)*(1/(time))
+    print("Pressure is: ",pressure)

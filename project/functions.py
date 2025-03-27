@@ -312,16 +312,31 @@ def new_wall_collision_resolution_specular(self, axis, x, y, ang_freq, time, wal
 def new_wall_collision_resolution_diffuse(self, axis, x, y, ang_freq, time, wall, wall_temp, thermal_cond):
     temp_pressure_store = 0 #Resets the temporary pressure store to 0 each time the function is used
     temp_pressure_store += abs(self.velocity[axis]*self.mass) #Adds the initial momentum of the particle in the axis direction of the collision
+    tot_particle_vel = 0
+    temp_grad = 0
+    vel_store = 0
     for a in range(0, 3): #Sums velocity over all axis
         tot_particle_vel += (self.velocity[a])**2
     particle_temp = (self.mass * tot_particle_vel) / (scipy.constants.Boltzmann) #Reverse engineers approximate temperature of particle based on its velocity
-    delta_vel = ((8 * thermal_cond * (wall_temp - particle_temp) * np.pi * scipy.constants.epsilon_0 * abs(self.velocity[axis]) * 7 * (10**-6)) / (3 * self.mass))**(1/2) #Modified derived diffusion equation for working out change in velocity
-    self.velocity[axis] = self.velocity[axis] + delta_vel #Updates velocity
+    delta_vel = np.sqrt((32 * (np.pi**2) * self.radius * thermal_cond * abs(self.velocity[axis]) * scipy.constants.epsilon_0 * abs(wall_temp - particle_temp) * 1.67 * (10**-27) * (10**-16) * (3 * (10**-10)))/(6 * np.sqrt(2*(self.radius**2)) * self.mass * ((1.6 * (10**-19)))**2))
+    temp_grad = wall_temp - particle_temp
+    print("delta_vel is: ",delta_vel)
+    print("current particle velocity is: ",self.velocity[0])
+    print("current particle velocity is: ",self.velocity[1])
+    print("current particle velocity is: ",self.velocity[2])
+    if temp_grad >= 0:
+        vel_store = abs(self.velocity[axis]) + delta_vel #Updates velocity
+        print("Good temp grad")
+    elif temp_grad < 0:
+        vel_store = abs(self.velocity[axis]) - delta_vel #Updates velocity
+        print("Bad temp grad")
     if wall == 1:
-        self.velocity[axis] = -1 * self.velocity[axis] #Resolves the stationary wall collisions
+        self.velocity[axis] = vel_store #Resolves the stationary wall collisions
     if wall == 2:
-        self.velocity[axis] = (-1 * self.velocity[axis]) + (2 * x) + (2 * ang_freq * y * np.cos(ang_freq * time)) #Resolves the moving wall collisions
+        self.velocity[axis] = (-1 * vel_store) + (2 * x) + (2 * ang_freq * y * np.cos(ang_freq * time)) #Resolves the moving wall collisions
     temp_pressure_store += abs(self.velocity[axis]*self.mass) #Adds the momentum of the particle in the axis direction of collision after the collision to find the change in momentum
+    print("temp pressure store is: ",temp_pressure_store)
+    print("Final velocity is : ",self.velocity[axis])
     return temp_pressure_store #Returns the change in momentum equivalent to pressure exerted
 
 
@@ -345,8 +360,8 @@ def new_particle_resolution(self, body):
 
     rand_1 = 2
     rand_2 = 2
-    while rand_1 > 0.75:
-        rand_1 = abs((np.random.randn() + 1) * (self.DoF / (self.DoF + 3))) #Provides a random fraction of energy below 0.75 to go to internal degrees of freedom
+    while rand_1 > 0.75: #Value set at 0.75 to stop extremities of energy being transferred to internal degrees of freedom
+        rand_1 = abs((np.random.randn() + 1) * (self.DoF / (self.DoF + 3))) #Provides a random fraction of energy below 0.75 to go to internal degrees of freedom (eg. rotational)
     while rand_2 > 0.75:
         rand_2 = abs((np.random.randn() + 1) * (body.DoF / (body.DoF + 3)))
     rot_energy_1 = rand_1 * (kin_energy_1 + self.rot_energy) #Gives each particle the rotational energy decided by the fraction earlier
@@ -368,3 +383,8 @@ def new_particle_resolution(self, body):
 
     self.rot_energy = rot_energy_1 #Applies the rotational energy to the particle
     body.rot_energy = rot_energy_2
+
+
+
+
+        
