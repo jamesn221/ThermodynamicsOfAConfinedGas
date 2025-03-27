@@ -14,6 +14,7 @@ Class containing the functions used to create the user interface, including:
 8.      Function that takes inputs for thermal conductivity and temperature of the boundary
 9.      Function that takes inputs for variables to run simulation for a variety of temperatures
 10.     Function that takes inputs for variables used to plot data
+11.     Function that asks if you want default parameters
 """
 
 
@@ -186,7 +187,7 @@ class UI:
                     print("You can't have a negative molecular mass")
                     True
         macro_mass = ((moles*scipy.constants.N_A)/num_particles) * mass * scipy.constants.m_u #Calculates the mass of one macro particle
-        return num_particles, macro_mass #Returns the number and mass of the macro particles
+        return num_particles, macro_mass, moles #Returns the number and mass of the macro particles
 
 
     #Function for taking in inputs for conditions needed for inelastic collisions
@@ -236,7 +237,7 @@ class UI:
                     print("You can't have a negative value or a value greater than 3 for rotational degrees of freedom")
                     True
         macro_mass = ((moles*scipy.constants.N_A)/num_particles) * mass * scipy.constants.m_u #Calculates the mass of each macro particle
-        return num_particles, macro_mass, DoF #Returns the number of macro particles, their mass and their number of rotational degrees of freedom
+        return num_particles, macro_mass, DoF, moles #Returns the number of macro particles, their mass and their number of rotational degrees of freedom
 
 
     #Funtion for taking inputs for the boundary needed for a diffusion equation
@@ -308,20 +309,40 @@ class UI:
         return temps #Returns the array of temperatures
 
     def user_interface_data_plotter():#10
-        selector = False
+        selector = False #Sets variable to false for loop to run
         data_points = 0
-        while selector == False:
-            print("Type 1 for Temperature")
+        while selector == False: #Keeps asking for variable until a valid one is given
+            print("Type 1 for Temperature") #Sets out intended answers
             print("Type 2 for Particles")
             print("Type 3 for Volume")
             choice = input("Please enter variable you want tested: ")
-            if choice == "1" or choice == "2" or choice == "3":
+            if choice == "1" or choice == "2" or choice == "3": 
                 selector = True
-        while True:
+        while True: #Keeps asking for number of data points until a valid one is given
             try:
-                data_points = abs(int(input("Please enter number of data points wanted: ")))
+                data_points = abs(int(input("Please enter number of data points wanted: "))) #Takes input for number of data points
             except ValueError:
                 print("Sorry that isnt an integer number.")
             else:
                 break
-        return choice, data_points
+        return choice, data_points #Returns the answers to the questions
+
+
+    def default_conditions():
+        print("Would you like to run the default simulation with parameters: ") #Lays out the default parameters for running
+        print("")
+        print("Specular Wall Collisions")
+        print("Elastic Particle Collisions")
+        print("Stationary Boundary")
+        print(r"Volume = 1m^3")
+        print(r"moles = 1e-18 of Hydrogen Gas")
+        print("Temperature = 300K")
+        print("Number of Macro-Particles = 2000")
+        print("Simulation Time = 0.0005 seconds")
+        print("This will take approximately 15 minutes")
+
+        default_question = input("Type YES for default or NO for custom:   ")
+        while default_question != "YES" and default_question != "NO": #Continues asking the question until a valid answer is given
+            print("You must have typed it wrong, capital letters matter.")
+            default_question = input("Type YES for default or NO for custom:   ")
+        return default_question #Returns the answer to the question

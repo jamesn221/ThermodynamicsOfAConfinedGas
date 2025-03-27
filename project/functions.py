@@ -3,6 +3,31 @@ from general import object
 import scipy.constants
 from timeit import default_timer as timer
 
+
+"""
+Class containing all the functions necessary for the step by step running of the simulation. It includes
+1.      Old function for detecting wall collisions
+2.      Old function for detecting the axis and wall of the collision
+3.      Old function for resolving a particle collision with a boundary
+4.      Function for moving particle forward by time step in a temporary store
+5.      Function for moving the particle forward by time step
+6.      Function for detecting a particle-particle collision
+7.      Function for resolving a particle-particle collision
+8.      Function to randomly initialise particle velocities
+9.      Function to randomise particle x-coordinate
+10.     Function to randomise particle y-coordinate
+11.     Function to randomise particle z-coordinate
+12.     Function that initialises particle positions and makes sure no particle is within the radius of another particle
+13.     Function to do the overall set-up of the particles in the system
+14.     Function to estimate how long the simulation will take to complete
+15.     Function to check the kinetic energy
+16.     New function for detecting wall collisions that can work with time varying boundaries (eg. sinusoidal or linear variation)
+17.     Function for resolving a boundary-particle collision using specular reflection
+18.     Function for resolving a boundary-particle collision using the energy transfer equation used to mimic diffusion of energy
+19.     Function for resolving particle-particle collisions for inelastic collisions
+"""
+
+
 class FUNC:
     #Function for detecting a collision with a wall
     def wall_collision_detection(self, wall_1, wall_2): # Takes in a particle and the boundaries of the wall
@@ -317,26 +342,19 @@ class FUNC:
         vel_store = 0
         for a in range(0, 3): #Sums velocity over all axis
             tot_particle_vel += (self.velocity[a])**2
+        tot_particle_vel += self.rot_energy
         particle_temp = (self.mass * tot_particle_vel) / (scipy.constants.Boltzmann) #Reverse engineers approximate temperature of particle based on its velocity
         delta_vel = np.sqrt((32 * (np.pi**2) * self.radius * thermal_cond * abs(self.velocity[axis]) * scipy.constants.epsilon_0 * abs(wall_temp - particle_temp) * 1.67 * (10**-27) * (10**-16) * (3 * (10**-10)))/(6 * np.sqrt(2*(self.radius**2)) * self.mass * ((1.6 * (10**-19)))**2))
         temp_grad = wall_temp - particle_temp
-        print("delta_vel is: ",delta_vel)
-        print("current particle velocity is: ",self.velocity[0])
-        print("current particle velocity is: ",self.velocity[1])
-        print("current particle velocity is: ",self.velocity[2])
         if temp_grad >= 0:
             vel_store = abs(self.velocity[axis]) + delta_vel #Updates velocity
-            print("Good temp grad")
         elif temp_grad < 0:
             vel_store = abs(self.velocity[axis]) - delta_vel #Updates velocity
-            print("Bad temp grad")
         if wall == 1:
             self.velocity[axis] = vel_store #Resolves the stationary wall collisions
         if wall == 2:
             self.velocity[axis] = (-1 * vel_store) + (2 * x) + (2 * ang_freq * y * np.cos(ang_freq * time)) #Resolves the moving wall collisions
         temp_pressure_store += abs(self.velocity[axis]*self.mass) #Adds the momentum of the particle in the axis direction of collision after the collision to find the change in momentum
-        print("temp pressure store is: ",temp_pressure_store)
-        print("Final velocity is : ",self.velocity[axis])
         return temp_pressure_store #Returns the change in momentum equivalent to pressure exerted
 
 

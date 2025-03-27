@@ -84,16 +84,19 @@ def user_interface_runner():
     real_list = [] #Adds particle to this array
     while species < num_species_question: #Keeps taking inputs for information about each species of particle until the number input earlier is reached
         if collision_question == "ELASTIC":
-            num_particles, macro_mass = UI.user_interface_elastic_collisions() #Takes inputs for the number of macro particles and calculates their mass
+            num_particles, macro_mass, moles = UI.user_interface_elastic_collisions() #Takes inputs for the number of macro particles and calculates their mass
             DoF = 0
             macro_radius = ((3 * (3.89*(10**-4)) * (volume/num_particles))/(4 * np.pi)) ** (1/3) #Calculates the radius of each macro particle
             real_list = FUNC.particle_setup(num_particles, wall_1, wall_2, temp, macro_mass, real_list, macro_radius, DoF) #Appends each particle to the array with their positions and velocities
         else:
-            num_particles_2, macro_mass_2, DoF = UI.user_interface_inelastic_collisions()
+            num_particles_2, macro_mass_2, DoF, moles = UI.user_interface_inelastic_collisions()
             macro_radius_2 = ((3 * (volume/num_particles_2))/(4 * np.pi)) ** (1/3) #Calculates the radius of each macro particle
-            real_list = FUNC.particle_setup(num_particles_2, wall_1, wall_2, temp, macro_mass_2, real_list, macro_radius_2, DoF) #Apeends each particle to the array with their positions and velocities
+            real_list = FUNC.particle_setup(num_particles_2, wall_1, wall_2, temp, macro_mass_2, real_list, macro_radius_2, DoF) #Apends each particle to the array with their positions and velocities
         species += 1 #Moves onto next species in loop
-    return wall_1, wall_2, x, y, ang_freq, time_run, wall_temp, thermal_cond, reflection_question, run_question, collision_question, real_list, temps #Returns all information needed to run the simualtion
+        ranges, counter, total_velocity_save = TESTING.velocity_distribution(real_list)
+        TESTING.velocity_distribution_plotter(ranges, counter, macro_mass, temp, total_velocity_save, num_particles)
+        ideal_pressure = TESTING.ideal_gas_pressure_finder(volume, moles, temp)
+    return wall_1, wall_2, x, y, ang_freq, time_run, wall_temp, thermal_cond, reflection_question, run_question, collision_question, real_list, temps, ideal_pressure #Returns all information needed to run the simualtion
 
 #Function for testing one temperature with elastic particle collisions and diffuse wall collisions
 def diffuse_1_elastic(real_list, time_run, wall_1, wall_2, x, y, ang_freq, wall_temp, thermal_cond):
@@ -102,6 +105,8 @@ def diffuse_1_elastic(real_list, time_run, wall_1, wall_2, x, y, ang_freq, wall_
     wall_count = 0
     length = len(real_list)
     average_temp_start = TESTING.average_temp_finder(real_list)
+    total_energy_start = TESTING.total_energy_finder(real_list)
+    total_momentum_start = TESTING.magnitude_momentum_checker(real_list)
     while time < time_run: #Runs until time is reached
         temp_pressure_store = 0 #Sets the temporary store to 0 so no false pressure is added
         wall_coll = False #Sets type of collision back to false after each loop
@@ -143,10 +148,16 @@ def diffuse_1_elastic(real_list, time_run, wall_1, wall_2, x, y, ang_freq, wall_
         pressure += temp_pressure_store #Sums the pressure from a boundary collision
         print("Time is: ",time) #Prints the time for the user to know how far the simulation it is
     surface_area = 6 * (wall_2[0]-wall_1[0])**2
-    pressure = (pressure/surface_area)*(1/(time))
+    pressure = (pressure/surface_area)*(1000/(time))
     average_temp_end = TESTING.average_temp_finder(real_list)
-    print("Start temp is: ",average_temp_start)
-    print("End temp is: ",average_temp_end)
+    total_energy_end = TESTING.total_energy_finder(real_list)
+    total_momentum_end = TESTING.magnitude_momentum_checker(real_list)
+    print("Start temperature is: ",average_temp_start)
+    print("End temperature is: ",average_temp_end)
+    print("Total start energy of system: ",total_energy_start)
+    print("Total end energy of system: ",total_energy_end)
+    print("Total start absolute momentum of system: ",total_momentum_start)
+    print("Total end absolute momentum of system: ",total_momentum_end)
     print("Final Pressure is: ",pressure)
     
 
@@ -157,6 +168,8 @@ def diffuse_1_inelastic(real_list, time_run, wall_1, wall_2, x, y, ang_freq, wal
     pressure = 0 #Sets pressure to 0 at the start of each simulation
     length = len(real_list)
     average_temp_start = TESTING.average_temp_finder(real_list)
+    total_energy_start = TESTING.total_energy_finder(real_list)
+    total_momentum_start = TESTING.magnitude_momentum_checker(real_list)
     while time < time_run: #Runs until max time is reached
         temp_pressure_store = 0 #Sets the temporary store back to 0 so no false pressure is added
         wall_coll = False #Sets type of collisions back to false for each loop
@@ -197,10 +210,16 @@ def diffuse_1_inelastic(real_list, time_run, wall_1, wall_2, x, y, ang_freq, wal
         pressure += temp_pressure_store #Sums the pressure
         print("Time is: ",time) #Prints the time for user to see how far through simulation it is
     surface_area = 6 * (wall_2[0]-wall_1[0])**2
-    pressure = (pressure/surface_area)*(1/(time))
+    pressure = (pressure/surface_area)*(1000/(time))
     average_temp_end = TESTING.average_temp_finder(real_list)
+    total_energy_end = TESTING.total_energy_finder(real_list)
+    total_momentum_end = TESTING.magnitude_momentum_checker(real_list)
     print("Start temp is: ",average_temp_start)
     print("End temp is: ",average_temp_end)
+    print("Total start energy of system: ",total_energy_start)
+    print("Total end energy of system: ",total_energy_end)
+    print("Total start absolute momentum of system: ",total_momentum_start)
+    print("Total end absolute momentum of system: ",total_momentum_end)
     print("Pressure is: ",pressure)
 
 
@@ -211,6 +230,8 @@ def specular_1_elastic(real_list, time_run, wall_1, wall_2, x, y, ang_freq):
     wall_count = 0
     particle_count = 0
     length = len(real_list)
+    total_energy_start = TESTING.total_energy_finder(real_list)
+    total_momentum_start = TESTING.magnitude_momentum_checker(real_list)
     while time < time_run: #Runs until target time is reached
         temp_pressure_store = 0 #Sets the temporary store back to 0 so no false pressure is added
         wall_coll = False #Sets type of collision back to false for each loop
@@ -253,7 +274,13 @@ def specular_1_elastic(real_list, time_run, wall_1, wall_2, x, y, ang_freq):
         pressure += temp_pressure_store #Sums the change in pressure from a boundary collision if it occurs
         print("Time is: ",time) #Prints time so user knows how far through simulation it is
     surface_area = 6 * (wall_2[0]-wall_1[0])**2
-    pressure = (pressure/surface_area)*(1/(time))
+    pressure = (pressure/surface_area)*(1000/(time))
+    total_energy_end = TESTING.total_energy_finder(real_list)
+    total_momentum_end = TESTING.magnitude_momentum_checker(real_list)
+    print("Total start energy of system: ",total_energy_start)
+    print("Total end energy of system: ",total_energy_end)
+    print("Total start absolute momentum of system: ",total_momentum_start)
+    print("Total end absolute momentum of system: ",total_momentum_end)
     print("Pressure is: ", pressure)
 
 
@@ -262,6 +289,8 @@ def specular_1_inelastic(real_list, time_run, wall_1, wall_2, x, y, ang_freq):
     time = 0 #Sets time back to 0 after user interface chacking duration of simulation
     pressure = 0 #Sets pressure to 0 at the start of simulation
     length = len(real_list)
+    total_energy_start = TESTING.total_energy_finder(real_list)
+    total_momentum_start = TESTING.magnitude_momentum_checker(real_list)
     while time < time_run: #Runs until time set is reached
         temp_pressure_store = 0 #Sets the temporary store back to 0 so no false pressure is added
         wall_coll = False #Sets type of collision back to false for each loop
@@ -300,9 +329,16 @@ def specular_1_inelastic(real_list, time_run, wall_1, wall_2, x, y, ang_freq):
                     real_list[d].position[e] = wall_2[e] - real_list[d].radius * 1.1
                     temp_pressure_store = FUNC.new_wall_collision_resolution_specular(real_list[d], e, x, y, ang_freq, time, 2)
         pressure += temp_pressure_store #Adds any pressure from a boundary collision
+        print("Pressure is: ",pressure)
         print("Time is: ",time) #Prints time of simulation so user knows how far through simulation it is
     surface_area = 6 * (wall_2[0]-wall_1[0])**2
-    pressure = (pressure/surface_area)*(1/(time))
+    pressure = (pressure/surface_area)*(1000/(time))
+    total_energy_end = TESTING.total_energy_finder(real_list)
+    total_momentum_end = TESTING.magnitude_momentum_checker(real_list)
+    print("Total start energy of system: ",total_energy_start)
+    print("Total end energy of system: ",total_energy_end)
+    print("Total start absolute momentum of system: ",total_momentum_start)
+    print("Total end absolute momentum of system: ",total_momentum_end)
     print("Pressure is: ",pressure)
 
 
