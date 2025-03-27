@@ -5,6 +5,15 @@ from matplotlib.animation import FuncAnimation
 from matplotlib.animation import PillowWriter
 import scipy.constants
 
+"""
+Class containing the initialisation function for the particles to be used before appending them to a list as well as
+functions for storing old positions of the particles listed as below:
+
+1.      Initialisation function for particles
+2.      Function for storing positions of particles -- Originally used to assess particle movements visually by plotting
+
+"""
+
 class object:
     # __init__ function to give particles their initial positions, velocities, radius and mass that can be called upon in later functions
     def __init__(
@@ -31,15 +40,6 @@ class object:
         self.DoF = DoF
         self.rot_energy = rot_energy
 
-    #Function for moving the particle in a temporary position store
-    def euler_cromer_temp(self, deltaT):
-        for i in range(0,3):
-            self.position[i] += self.velocity[i]*deltaT
-
-    #Function for moving the particle
-    def euler_cromer(self, deltaT):
-        for i in range(0,3):
-            self.position[i] += self.velocity[i]*deltaT
 
     #Function for saving positions of particle over time so the particle can be tracked 
     def save_data(self):
@@ -49,6 +49,11 @@ class object:
 
 
 
+############################################################################################
+#                                                                                          #
+#  Contains old live plotting function used to qualitatively asses the simulation running  #
+#                                                                                          #
+############################################################################################
 
 """
 
